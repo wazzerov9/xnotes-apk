@@ -266,60 +266,17 @@ private fun appearanceGroups(s: PrefsState): List<PrefGroup> {
     }
     return listOf(
         PrefGroup(listOf(choiceItem(stringResource(R.string.pref_theme), themes, p.uiAppearance) { s.update(p.copy(uiAppearance = it)) })),
+        // ryz: the app's colour palette, surface tint, style, contrast and glass are gone. White and
+        // black are ours, and the one colour worth choosing is the bar's, set on the Toolbar page's
+        // replacement below.
         PrefGroup(
-            buildList {
-                // Below Android 12 there are no wallpaper colours, and the default accent stands in.
-                val systemLine = stringResource(if (system && Build.VERSION.SDK_INT < 31) R.string.material_system_fallback else R.string.pref_system_colours_desc)
-                add(switchItem(stringResource(R.string.material_system_colours), system, systemLine) {
-                    s.update(p.copy(materialMode = if (it) MaterialColourMode.SYSTEM else MaterialColourMode.CUSTOM))
-                })
-                if (!system) {
-                    add(PrefItem(colour) { ColourPresetsRow(p, s::update) })
-                    // The light theme's surfaces are always neutral, and it takes the accent as picked whatever the style.
-                    if (!light) {
-                        val surfaceLine = stringResource(if (!tintedSurfaces(p) && p.materialSurface != null) R.string.material_untinted_surfaces else R.string.pref_surface_desc)
-                        add(controlItem(stringResource(R.string.material_surface_colour), surfaceLine) { SurfaceColourField(p, s::update) })
-                        add(choiceItem(stringResource(R.string.material_style), styles, p.materialStyle, styleLine) { s.update(p.copy(materialStyle = it)) })
-                    }
-                    add(
-                        sliderItem(
-                            stringResource(R.string.pref_contrast),
-                            if (contrast > 0) "+$contrast%" else "$contrast%",
-                            p.materialContrast.toFloat(),
-                            -1f..1f,
-                            steps = 19,
-                        ) { s.update(p.copy(materialContrast = Math.round(it * 10) / 10.0)) },
-                    )
-                }
-            },
-            caption = colour,
-        ),
-        PrefGroup(
-            buildList {
-                add(choiceItem(stringResource(R.string.pref_corners), corners, p.cornerStyle) { s.updateHome(p.copy(cornerStyle = it)) })
-                // Below Android 12 nothing can blur behind the chrome, so glass is not offered there.
-                if (Build.VERSION.SDK_INT >= 31) {
-                    add(switchItem(stringResource(R.string.pref_glass), p.liquidGlass, stringResource(R.string.pref_experimental), stringResource(R.string.pref_glass_info)) {
-                        s.updateHome(p.copy(liquidGlass = it))
-                    })
-                    if (p.liquidGlass) {
-                        add(
-                            sliderItem(
-                                stringResource(R.string.pref_intensity),
-                                glassName,
-                                p.glassIntensity.toFloat(),
-                                0f..100f,
-                                desc = if (Build.VERSION.SDK_INT < 33) stringResource(R.string.glass_blur_only) else null,
-                            ) { v ->
-                                // One sweep from more clear to more tinted, as iOS has it, held at Default near the middle.
-                                val at = Math.round(v)
-                                s.updateHome(p.copy(glassIntensity = if (kotlin.math.abs(at - Preferences.GLASS_DEFAULT) <= GLASS_DETENT) Preferences.GLASS_DEFAULT else at))
-                            },
-                        )
-                    }
-                }
-            },
+            listOf(choiceItem(stringResource(R.string.pref_corners), corners, p.cornerStyle) { s.updateHome(p.copy(cornerStyle = it)) }),
             caption = stringResource(R.string.pref_shape),
+        ),
+        // ryz: one colour per element, starting with the bar itself.
+        PrefGroup(
+            listOf(BarColourField()),
+            caption = "Bar colour \u00b7 ryz",
         ),
     )
 }
