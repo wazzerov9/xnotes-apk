@@ -275,8 +275,7 @@ private fun appearanceGroups(s: PrefsState): List<PrefGroup> {
         ),
         // ryz: one colour per element, starting with the bar itself.
         PrefGroup(
-            listOf(BarColourField()),
-            caption = "Bar colour \u00b7 ryz",
+            listOf(PrefItem(title = "Bar colour \u00b7 ryz", row = { BarColourField() })),
         ),
     )
 }
