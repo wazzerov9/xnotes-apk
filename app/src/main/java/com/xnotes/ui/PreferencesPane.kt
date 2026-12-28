@@ -97,6 +97,10 @@ internal enum class PrefCategory(@StringRes val title: Int, @StringRes val subti
     DEVICE(R.string.prefcat_device, R.string.prefcat_device_sub),
 }
 
+/** ryz: the Toolbar page is gone. Our bar is the bar, so there is nothing there to set. */
+internal val prefCategories: List<PrefCategory>
+    get() = PrefCategory.entries.filter { it != PrefCategory.TOOLBAR }
+
 internal val PrefCategory.icon: ImageVector
     get() = when (this) {
         PrefCategory.APPEARANCE -> XnotesIcons.theme
@@ -207,7 +211,7 @@ fun PreferencesPane(
                     ListTitle(leading)
                     SearchField(query) { query = it }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        PrefCategory.entries.forEach { c ->
+                        prefCategories.forEach { c ->
                             CategoryRow(c, selected = query.isEmpty() && c == shown, chevron = false) { s.open(c, null) }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -243,7 +247,7 @@ fun PreferencesPane(
                             PrefScroll("search") { SearchResults(s, query.trim()) }
                         } else {
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                PrefCategory.entries.forEach { cat -> CategoryRow(cat, selected = false, chevron = true) { s.open(cat, null) } }
+                                prefCategories.forEach { cat -> CategoryRow(cat, selected = false, chevron = true) { s.open(cat, null) } }
                                 Spacer(Modifier.height(12.dp))
                             }
                         }
