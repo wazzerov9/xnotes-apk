@@ -47,15 +47,12 @@ private val CANVAS_TOOL_OF: Map<ToolbarItem, Tool> = mapOf(
 @Composable
 fun InfiniteToolbar(
     editor: InfiniteEditor,
-    fullscreen: Boolean,
-    onToggleFullscreen: () -> Unit,
     onOpenBackstage: () -> Unit,
     onInsertImage: () -> Unit = {},
     onClosePane: (() -> Unit)? = null,
     onInsertAudio: () -> Unit = {},
     onRecordAudio: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
-    tabs: OpenTabs? = null,
 ) {
     // The stroke tools use the same designed drawables the paged toolbar does, so a pen looks like
     // a pen on either canvas rather than like a generic glyph.
@@ -73,8 +70,10 @@ fun InfiniteToolbar(
         Tool.LASSO to XnotesIcons.lasso,
         Tool.TAPE to XnotesIcons.tape,
     )
+    var stylesOpen by remember { mutableStateOf(false) }
     var eraserOpen by remember { mutableStateOf(false) }
     var shapeOpen by remember { mutableStateOf(false) }
+    var waypointsOpen by remember { mutableStateOf(false) }
     var penOpen by remember { mutableStateOf<Tool?>(null) }
     var selectOpen by remember { mutableStateOf(false) }
     var tapeOpen by remember { mutableStateOf(false) }
@@ -82,13 +81,13 @@ fun InfiniteToolbar(
     // opens it, so the five colours are both the ink and the way to change it.
     var switcherIndex by remember { mutableStateOf<Int?>(null) }
 
-    // Pinned outside the scrolling strip, so closing a split pane is always one tap away.
+    // Pinned outside the scrolling strip so closing a split pane is always one tap away.
     ToolbarFrame(
+        armed = editor.tool,
         trailing = {
-            onClosePane?.let {
-                ClosePaneButton(it)
-                BarEndGap()
-            }
+            PinnedPensCluster(editor)
+            PinCurrentButton(editor)
+            onClosePane?.let { ClosePaneButton(it) }
         },
     ) {
         val sections = editor.toolbarLayout.visibleSections
@@ -97,6 +96,8 @@ fun InfiniteToolbar(
             for (entry in section.visibleEntries) {
                 when (val item = entry.item) {
                     ToolbarItem.HOME -> ToolbarIcon(XnotesIcons.prev, stringResource(R.string.toolbar_home)) { onOpenBackstage() }
+                    // A name has no room down a side rail.
+                    ToolbarItem.TITLE -> if (!LocalBar.current.vertical) Label(if (editor.document.displayName == null && editor.document.path == null) stringResource(R.string.untitled) else editor.title, Modifier.padding(end = 4.dp))
 
                     in CANVAS_TOOL_OF -> {
                         val tool = CANVAS_TOOL_OF.getValue(item)
@@ -110,6 +111,7 @@ fun InfiniteToolbar(
                                     icon,
                                     stringResource(tool.labelRes),
                                     active = armed,
+                                    glideKey = tool,
                                     hint = if (armed && configurable) stringResource(R.string.tip_tap_for_settings) else null,
                                 ) {
                                     when {
@@ -163,13 +165,45 @@ fun InfiniteToolbar(
                     ToolbarItem.REDO ->
                         ToolbarIcon(XnotesIcons.redo, stringResource(R.string.redo), enabled = editor.canRedo, shortcut = Keys.REDO) { editor.redo() }
 
+                    // Where the paged bar keeps its page, styles and view menus. Waypoints take the
+                    // place of pagination: on an unbounded canvas, a saved view is what a page
+                    // number was.
+                    ToolbarItem.STYLES -> Box {
+                        ToolbarIcon(XnotesIcons.sliders, stringResource(R.string.toolbar_styles), active = stylesOpen) { stylesOpen = true }
+                        if (stylesOpen) CanvasStylesPopup(editor) { stylesOpen = false }
+                    }
+                    ToolbarItem.WAYPOINTS -> Box {
+                        ToolbarIcon(XnotesIcons.bookmark, stringResource(R.string.toolbar_waypoints), active = waypointsOpen) { waypointsOpen = true }
+                        if (waypointsOpen) CanvasWaypointsPopup(editor) { waypointsOpen = false }
+                    }
+                    ToolbarItem.MINIMAP ->
+                        ToolbarIcon(XnotesIcons.map, stringResource(R.string.toolbar_minimap), active = editor.minimapVisible) {
+                            editor.toggleMinimap()
+                        }
+
+                    ToolbarItem.ZOOM -> {
+                        ToolbarIcon(XnotesIcons.zoomOut, stringResource(R.string.zoom_out), enabled = !editor.zoomLocked, shortcut = Keys.ZOOM_OUT) {
+                            editor.zoomBy(1.0 / InfiniteEditor.ZOOM_STEP)
+                        }
+                        Label("${editor.zoomPercent}%")
+                        ToolbarIcon(XnotesIcons.zoomIn, stringResource(R.string.zoom_in), enabled = !editor.zoomLocked, shortcut = Keys.ZOOM_IN) {
+                            editor.zoomBy(InfiniteEditor.ZOOM_STEP)
+                        }
+                    }
+                    ToolbarItem.FIT ->
+                        ToolbarIcon(XnotesIcons.fit, stringResource(R.string.fit_all), enabled = !editor.zoomLocked, shortcut = Keys.FIT_ALL) { editor.zoomToFit() }
+
+                    ToolbarItem.ZOOM_LOCK -> ToolbarIcon(
+                        if (editor.zoomLocked) XnotesIcons.lock else XnotesIcons.unlock,
+                        stringResource(if (editor.zoomLocked) R.string.unlock_zoom else R.string.lock_zoom),
+                        active = editor.zoomLocked,
+                    ) { editor.toggleZoomLock() }
+
                     // Everything else belongs to the paged bar; a canvas layout never holds one.
                     else -> Unit
                 }
             }
         }
-        if (sections.isNotEmpty()) Separator()
-        CanvasSettingsButton(editor, fullscreen, onToggleFullscreen, tabs)
 
         if (!LocalBar.current.vertical) editor.renderFailure?.let {
             Separator()
