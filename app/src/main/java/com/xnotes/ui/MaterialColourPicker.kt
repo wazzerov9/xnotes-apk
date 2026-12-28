@@ -43,6 +43,7 @@ import com.xnotes.settings.Preferences
 import com.xnotes.ui.icons.XnotesIcons
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import androidx.compose.ui.platform.LocalContext
 
 private data class ColourPreset(@param:StringRes val name: Int, val accent: Rgba, val surface: Rgba? = null)
 private fun rgb(value: Int) = Rgba.fromArgb(value or (0xff shl 24))
@@ -156,6 +157,31 @@ internal fun SurfaceColourField(prefs: Preferences, update: (Preferences) -> Uni
         }
         if (picking) {
             ColorPickerPopup(surface ?: Preferences.DEFAULT_MATERIAL_SURFACE, emptyList(), { picking = false }) { update(prefs.copy(materialSurface = it)) }
+        }
+    }
+}
+
+
+/** ryz: our floating bar's colour. Auto keeps the theme's own panel colour. */
+@Composable
+internal fun BarColourField() {
+    val palette = LocalPalette.current
+    val ctx = LocalContext.current
+    BarTint.ensure(ctx)
+    val tint = BarTint.value
+    var picking by remember { mutableStateOf(false) }
+    Box {
+        PrefField(
+            if (tint == null) stringResource(R.string.auto) else Rgba.toHex(tint).uppercase(),
+            leading = tint?.let { c ->
+                { Box(Modifier.size(16.dp).clip(CircleShape).background(c.toComposeColor()).border(1.dp, palette.border.toComposeColor(), CircleShape)) }
+            },
+        ) { close ->
+            ChoiceMenuItem(tint == null, onClick = { close(); BarTint.set(ctx, null) }) { fg -> Text(stringResource(R.string.auto), color = fg) }
+            ChoiceMenuItem(tint != null, onClick = { close(); picking = true }) { fg -> Text(stringResource(R.string.pref_pick_colour), color = fg) }
+        }
+        if (picking) {
+            ColorPickerPopup(tint ?: Preferences.DEFAULT_MATERIAL_SURFACE, emptyList(), { picking = false }) { BarTint.set(ctx, it) }
         }
     }
 }
