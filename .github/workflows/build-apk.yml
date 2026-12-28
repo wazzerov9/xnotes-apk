@@ -5,9 +5,6 @@ on:
   push:
     branches: [main, master]
 
-permissions:
-  contents: write
-
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -36,11 +33,3 @@ jobs:
           name: xnotes-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
-      - name: Publish APK as a release asset
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete apk-width60 --yes --cleanup-tag || true
-          gh release create apk-width60 app/build/outputs/apk/debug/*.apk --title "xnotes debug APK - pen width up to 60" --notes "Debug build with the pen Width maximum raised from 20 to 60."
