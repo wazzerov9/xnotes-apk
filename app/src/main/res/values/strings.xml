@@ -1444,7 +1444,7 @@
     </plurals>
     <!-- Preferences, by category -->
     <string name="prefcat_appearance">Appearance</string>
-    <string name="prefcat_appearance_sub">Theme, colours, corners, glass</string>
+    <string name="prefcat_appearance_sub">Theme, corners, bar colour</string>
     <string name="prefcat_toolbar">Toolbar</string>
     <string name="prefcat_toolbar_sub">Look, and the tools on each bar</string>
     <string name="prefcat_pen">Pen and stylus</string>
