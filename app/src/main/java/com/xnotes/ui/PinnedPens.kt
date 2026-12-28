@@ -233,7 +233,11 @@ private fun PinnedPenPanel(editor: InfiniteEditor, index: Int, onDismiss: () -> 
         savePins(ctx)
     }
     Column(Modifier.width(230.dp).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text(stringResource(pin.tool.labelRes), color = palette.text.toComposeColor(), fontSize = 14.sp)
+        Text(
+            stringResource(pin.tool.labelRes) + " · ryz",
+            color = palette.text.toComposeColor(),
+            fontSize = 14.sp,
+        )
         Spacer(Modifier.size(8.dp))
         val stops = ToolConversions.widthStops(ToolConversions.widthRange(pin.tool))
         Row(verticalAlignment = Alignment.CenterVertically) {
