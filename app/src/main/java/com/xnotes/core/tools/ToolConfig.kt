@@ -237,7 +237,14 @@ object ToolConversions {
 
     /** The [WIDTH_STOPS] inside [range], its ends included. */
     fun widthStops(range: ClosedFloatingPointRange<Double>): DoubleArray =
-        (listOf(range.start) + WIDTH_STOPS.filter { it > range.start && it < range.endInclusive } + range.endInclusive).toDoubleArray()
+        if (range.start >= 1.0 && range.endInclusive <= 60.0) {
+            // Pens: an even half-point ladder, so the slider moves in small equal steps all the way to
+            // the top instead of leaping 10 to 20 to 30 as the multiplicative stops do.
+            val steps = ((range.endInclusive - range.start) / 0.5).toInt()
+            DoubleArray(steps + 1) { range.start + it * 0.5 }
+        } else {
+            (listOf(range.start) + WIDTH_STOPS.filter { it > range.start && it < range.endInclusive } + range.endInclusive).toDoubleArray()
+        }
 
     fun widthStops(tool: Tool): DoubleArray = widthStops(widthRange(tool))
 
