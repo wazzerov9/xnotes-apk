@@ -69,6 +69,7 @@ import com.xnotes.ui.glass.GlassSides
 import com.xnotes.ui.glass.glass
 import com.xnotes.ui.theme.LocalPalette
 import com.xnotes.ui.theme.toComposeColor
+import androidx.compose.ui.platform.LocalContext
 
 /** The toolbar look from Preferences, provided once above both panes. */
 val LocalToolbarLook = staticCompositionLocalOf { ToolbarLook() }
@@ -421,9 +422,17 @@ private fun BoxScope.ToolbarLandingMark(move: ToolbarMove, size: ToolbarSize, st
 @Composable
 internal fun Modifier.barPill(): Modifier {
     val palette = LocalPalette.current
+    // ryz: the bar takes our own colour when one is set in the settings; otherwise the theme's.
+    val ctx = LocalContext.current
+    BarTint.ensure(ctx)
+    val tint = BarTint.value
     val shape = MaterialTheme.shapes.large
-    if (com.xnotes.ui.glass.glassHere()) return glass(shape).clip(shape)
-    return shadow(6.dp, shape).clip(shape).background(palette.panel.toComposeColor()).border(1.dp, palette.border.toComposeColor(), shape)
+    if (com.xnotes.ui.glass.glassHere()) {
+        val glassed = glass(shape).clip(shape)
+        return if (tint == null) glassed else glassed.background(tint.toComposeColor().copy(alpha = 0.45f), shape)
+    }
+    val fill = tint?.toComposeColor() ?: palette.panel.toComposeColor()
+    return shadow(6.dp, shape).clip(shape).background(fill).border(1.dp, palette.border.toComposeColor(), shape)
 }
 
 /** Light docks white strips beside white pages, so a hairline on the strip's [side] facing them keeps the two apart. */
